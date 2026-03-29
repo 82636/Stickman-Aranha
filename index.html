@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Spider Shop Tycoon</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #111; font-family: sans-serif; touch-action: none; }
+        canvas { display: block; }
+        #ui {
+            position: absolute; top: 10px; left: 10px; color: white;
+            background: rgba(0,0,0,0.8); padding: 15px; border-radius: 10px;
+            border: 2px solid #ff4444; z-index: 100;
+        }
+        button {
+            background: #ff4444; border: none; color: white; padding: 10px;
+            margin-top: 8px; cursor: pointer; border-radius: 5px; width: 100%;
+            font-weight: bold;
+        }
+        button:disabled { background: #444; color: #888; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        <div style="font-size: 20px;">Teias: <span id="count">0</span></div>
+        <button id="btnUpgrade" onclick="buyUpgrade()">Dobrar Cliques (Custo: 10)</button>
+        <button id="btnHelper" onclick="buyHelper()">Ajudante (Custo: 50)</button>
+    </div>
+
+    <canvas id="game"></canvas>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let teias = 0;
+        let teiasPorClique = 1;
+        let ajudantes = 0;
+        
+        let x = 100, y = 100, vx = 0, vy = 0;
+        let gravity = 0.6;
+        let tx, ty, swinging = false;
+
+        function updateUI() {
+            document.getElementById('count').innerText = Math.floor(teias);
+            document.getElementById('btnUpgrade').disabled = teias < 10;
+            document.getElementById('btnHelper').disabled = teias < 50;
+        }
+
+        function buyUpgrade() {
+            if (teias >= 10) {
+                teias -= 10;
+                teiasPorClique = 2;
+                document.getElementById('btnUpgrade').innerText = "CLIQUE DUPLO ATIVO!";
+                updateUI();
+            }
+        }
+
+        function buyHelper() {
+            if (teias >= 50) {
+                teias -= 50;
+                ajudantes++;
+                updateUI();
+            }
+        }
+
+        // Ajudante gera teias sozinho
+        setInterval(() => {
+            if (ajudantes > 0) {
+                teias += ajudantes;
+                updateUI();
+            }
+        }, 1000);
+
+        function loop() {
+            ctx.fillStyle = "rgba(17, 17, 17, 0.4)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (swinging) {
+                vx += (tx - x) * 0.03;
+                vy += (ty - y) * 0.03;
+                ctx.beginPath();
+                ctx.moveTo(x, y); ctx.lineTo(tx, ty);
+                ctx.strokeStyle = "white"; ctx.lineWidth = 2; ctx.stroke();
+            } else {
+                vy += gravity;
+            }
+
+            x += vx; y += vy;
+            vx *= 0.97; vy *= 0.97;
+
+            if (y > canvas.height - 40) { y = canvas.height - 40; vy *= -0.4; }
+
+            // Boneco
+            ctx.strokeStyle = "#ff4444"; ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(x, y-25, 8, 0, 7); 
+            ctx.moveTo(x, y-17); ctx.lineTo(x, y);
+            ctx.moveTo(x, y-10); ctx.lineTo(swinging ? tx : x+15, swinging ? ty : y-10);
+            ctx.stroke();
+
+            requestAnimationFrame(loop);
+        }
+
+        const start = (ex, ey) => { 
+            tx = ex; ty = ey; swinging = true; 
+            teias += teiasPorClique;
+            updateUI();
+        };
+
+        canvas.onmousedown = (e) => start(e.clientX, e.clientY);
+        window.onmouseup = () => swinging = false;
+        canvas.ontouchstart = (e) => { start(e.touches[0].clientX, e.touches[0].clientY); e.preventDefault(); };
+        window.ontouchend = () => swinging = false;
+
+        loop();
+    </script>
+</body>
+</html>
